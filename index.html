@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Session Manager</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <style>
+        :root {
+            --primary: #25d366;
+            --primary-dark: #128c7e;
+            --secondary: #ece5dd;
+            --text: #4a4a4a;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --danger: #dc3545;
+            --success: #28a745;
+            --warning: #ffc107;
+            --info: #17a2b8;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f0f2f5;
+            color: var(--text);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 20px;
+            border-radius: var(--border-radius);
+            margin-bottom: 30px;
+            box-shadow: var(--box-shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        h1 {
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-left: 10px;
+        }
+        
+        .status-connected {
+            background-color: var(--success);
+        }
+        
+        .status-disconnected {
+            background-color: var(--danger);
+        }
+        
+        .status-waiting {
+            background-color: var(--warning);
+        }
+        
+        .card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .card-title {
+            font-size: 20px;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+        }
+        
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: background-color 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        button:hover {
+            background-color: var(--primary-dark);
+        }
+        
+        button.btn-danger {
+            background-color: var(--danger);
+        }
+        
+        button.btn-danger:hover {
+            background-color: #bd2130;
+        }
+        
+        button.btn-secondary {
+            background-color: #6c757d;
+        }
+        
+        button.btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        
+        .qr-container {
+            text-align: center;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        #qrcode {
+            display: inline-block;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .session-status {
+            padding: 15px;
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status-ready {
+            background-color: rgba(40, 167, 69, 0.2);
+            color: var(--success);
+        }
+        
+        .status-waiting {
+            background-color: rgba(255, 193, 7, 0.2);
+            color: var(--warning);
+        }
+        
+        .status-disconnected {
+            background-color: rgba(220, 53, 69, 0.2);
+            color: var(--danger);
+        }
+        
+        .logs-container {
+            background-color: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        
+        .log-entry {
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #4a5568;
+        }
+        
+        .log-time {
+            color: #a0aec0;
+            margin-right: 10px;
+        }
+        
+        .log-info {
+            color: #68d391;
+        }
+        
+        .log-warning {
+            color: #faf089;
+        }
+        
+        .log-error {
+            color: #fc8181;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background-color: white;
+            color: var(--dark);
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateX(100%);
+            opacity: 0;
+            transition: transform 0.3s, opacity 0.3s;
+            z-index: 1000;
+        }
+        
+        .toast.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        
+        .toast-success {
+            border-left: 4px solid var(--success);
+        }
+        
+        .toast-error {
+            border-left: 4px solid var(--danger);
+        }
+        
+        .toast-warning {
+            border-left: 4px solid var(--warning);
+        }
+        
+        .api-config {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+        }
+        
+        .api-config h3 {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fab fa-whatsapp"></i> WhatsApp Session Manager</h1>
+            <div class="connection-status">
+                <span>Server Status: </span>
+                <span class="status-indicator status-connected" id="serverStatus"></span>
+            </div>
+        </header>
+        
+        <div class="api-config">
+            <h3><i class="fas fa-cog"></i> API Configuration</h3>
+            <div class="form-group">
+                <label for="apiBaseUrl">API Base URL</label>
+                <input type="text" id="apiBaseUrl" placeholder="Enter your API base URL" value="https://localhost:7126">
+            </div>
+            <div class="form-group">
+                <label for="authToken">Bearer Token (Optional)</label>
+                <input type="text" id="authToken" placeholder="Enter your JWT token if needed" 
+				value = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxNDgxYjNmNy0yNzU3LTRjNTQtYTJjMi05NWFkOTFiZWFhMTAiLCJqdGkiOiJkNDcxYTFjZS0zYzA3LTRkNzktYjRjYi0wN2MxZGM3YjE3MjkiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiaW9ubWVkaWEiLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJhZG1pbiIsIlBlcm1pc3Npb24iOlsiQWRkIiwiVXBkYXRlIiwiRGVsZXRlIiwiVmlld0Zvcm1zIl0sImV4cCI6MTc4NjIxMTQwNSwiaXNzIjoiRG9jdW1lbnRTaWduaW5nQXBwIiwiYXVkIjoiRG9jdW1lbnRTaWduaW5nVXNlcnMifQ.4G-rezbuT5-0j4d4lfUfJl_wEmJUmaq5JaYyggv-GuI">
+            </div>
+        </div>
+        
+        <div class="grid">
+            <div class="column">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-plus-circle"></i> Initialize Session</h2>
+                    </div>
+                    <button id="initBtn" onclick="initializeSession()">
+                        <i class="fas fa-play"></i> Initialize Session
+                    </button>
+                    <p style="margin-top: 15px; font-size: 14px; color: #6c757d;">
+                        <i class="fas fa-info-circle"></i> This will initialize a WhatsApp session using your authenticated user ID.
+                    </p>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-qrcode"></i> QR Code</h2>
+                    </div>
+                    <div id="sessionStatus" class="session-status status-disconnected">
+                        <i class="fas fa-times-circle"></i> Not connected
+                    </div>
+                    <div class="qr-container" id="qrContainer">
+                        <p>Initialize a session to generate QR code</p>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-sign-out-alt"></i> Session Management</h2>
+                    </div>
+                    <button class="btn-danger" onclick="logoutSession()">
+                        <i class="fas fa-power-off"></i> Logout Session
+                    </button>
+                    <p style="margin-top: 15px; font-size: 14px; color: #6c757d;">
+                        <i class="fas fa-info-circle"></i> This will disconnect the WhatsApp connection from your phone and delete the session.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="column">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-paper-plane"></i> Send Test Message</h2>
+                    </div>
+                    <div class="form-group">
+                        <label for="phoneNumber">Phone Number</label>
+                        <input type="text" id="phoneNumber" placeholder="e.g., 1234567890">
+                    </div>
+                    <div class="form-group">
+                        <label for="message">Message</label>
+                        <textarea id="message" rows="4" placeholder="Enter your message"></textarea>
+                    </div>
+                    <button onclick="sendTestMessage()">
+                        <i class="fas fa-paper-plane"></i> Send Message
+                    </button>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-terminal"></i> Logs</h2>
+                        <button class="btn-secondary" onclick="clearLogs()">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                    </div>
+                    <div class="logs-container" id="logs">
+                        <div class="log-entry">
+                            <span class="log-time">00:00:00</span>
+                            <span class="log-info">System initialized. Ready to start sessions.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const apiBaseUrlInput = document.getElementById('apiBaseUrl');
+        const authTokenInput = document.getElementById('authToken');
+        const phoneNumberInput = document.getElementById('phoneNumber');
+        const messageInput = document.getElementById('message');
+        const qrContainer = document.getElementById('qrContainer');
+        const sessionStatus = document.getElementById('sessionStatus');
+        const logsContainer = document.getElementById('logs');
+        const serverStatus = document.getElementById('serverStatus');
+        const initBtn = document.getElementById('initBtn');
+        
+        // State variables
+        let qrCodeInterval = null;
+        
+        // Add log entry
+        function addLog(message, type = 'info') {
+            const now = new Date();
+            const timeString = now.toTimeString().split(' ')[0];
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            logEntry.innerHTML = `
+                <span class="log-time">${timeString}</span>
+                <span class="log-${type}">${message}</span>
+            `;
+            logsContainer.appendChild(logEntry);
+            logsContainer.scrollTop = logsContainer.scrollHeight;
+        }
+        
+        // Show toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            
+            let icon = 'fas fa-info-circle';
+            if (type === 'success') icon = 'fas fa-check-circle';
+            if (type === 'error') icon = 'fas fa-exclamation-circle';
+            if (type === 'warning') icon = 'fas fa-exclamation-triangle';
+            
+            toast.innerHTML = `
+                <i class="${icon}"></i>
+                <span>${message}</span>
+            `;
+            
+            document.body.appendChild(toast);
+            
+            // Show toast
+            setTimeout(() => toast.classList.add('show'), 10);
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
+        // Get API headers with auth token if provided
+        function getHeaders() {
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            
+            const token = authTokenInput.value.trim();
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+            
+            return headers;
+        }
+        
+        // Initialize a new session
+        async function initializeSession() {
+            const apiBaseUrl = apiBaseUrlInput.value.trim();
+            if (!apiBaseUrl) {
+                showToast('Please enter API Base URL', 'error');
+                return;
+            }
+            
+            initBtn.disabled = true;
+            initBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Initializing...';
+            
+            addLog('Initializing WhatsApp session...');
+            
+            try {
+                const response = await fetch(`${apiBaseUrl}/api/WhatsApp/init`, {
+                    method: 'POST',
+                    headers: getHeaders()
+                });
+                
+                if (response.status === 401) {
+                    showToast('Authentication required. Please provide a valid token.', 'error');
+                    addLog('Authentication failed. Please check your token.', 'error');
+                    initBtn.disabled = false;
+                    initBtn.innerHTML = '<i class="fas fa-play"></i> Initialize Session';
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('Session initialized successfully', 'success');
+                    addLog(`Session initialized with status: ${data.status}`);
+                    
+                    updateSessionStatus(data.status);
+                    
+                    if (data.qr) {
+                        displayQRCode(data.qr);
+                        // Start polling for connection status updates
+                        startQRCodePolling();
+                    }
+                } else {
+                    showToast(`Failed to initialize session: ${data.message}`, 'error');
+                    addLog(`Failed to initialize session: ${data.message}`, 'error');
+                }
+            } catch (error) {
+                showToast('Error initializing session', 'error');
+                addLog(`Error initializing session: ${error.message}`, 'error');
+            } finally {
+                initBtn.disabled = false;
+                initBtn.innerHTML = '<i class="fas fa-play"></i> Initialize Session';
+            }
+        }
+        
+        // Display QR code
+        function displayQRCode(qrData) {
+            qrContainer.innerHTML = '';
+            
+            const qrCanvas = document.createElement('canvas');
+            qrContainer.appendChild(qrCanvas);
+            
+            QRCode.toCanvas(qrCanvas, qrData, {
+                width: 200,
+                margin: 1,
+                color: {
+                    dark: '#000000',
+                    light: '#ffffff'
+                }
+            }, function(error) {
+                if (error) {
+                    console.error('QR code generation error:', error);
+                    qrContainer.innerHTML = '<p>Error generating QR code</p>';
+                }
+            });
+            
+            addLog('QR code generated. Scan with WhatsApp to connect.');
+        }
+        
+        // Poll for connection status updates
+        function startQRCodePolling() {
+            if (qrCodeInterval) {
+                clearInterval(qrCodeInterval);
+            }
+            
+            const apiBaseUrl = apiBaseUrlInput.value.trim();
+            
+            qrCodeInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`${apiBaseUrl}/api/WhatsApp/init`, {
+                        method: 'POST',
+                        headers: getHeaders()
+                    });
+                    
+                    const data = await response.json();
+                    updateSessionStatus(data.status);
+                    
+                    if (data.status === 'Ready') {
+                        clearInterval(qrCodeInterval);
+                        qrContainer.innerHTML = '<p><i class="fas fa-check-circle" style="color: var(--success); font-size: 3em;"></i></p><p>Connected successfully!</p>';
+                        addLog('WhatsApp connection established successfully.');
+                    } else if (data.qr) {
+                        displayQRCode(data.qr);
+                    }
+                } catch (error) {
+                    addLog(`Error polling session status: ${error.message}`, 'error');
+                }
+            }, 5000);
+        }
+        
+        // Update session status display
+        function updateSessionStatus(status) {
+            sessionStatus.innerHTML = '';
+            
+            let icon, text;
+            
+            switch(status) {
+                case 'Ready':
+                    icon = '<i class="fas fa-check-circle"></i>';
+                    text = 'Connected to WhatsApp';
+                    sessionStatus.className = 'session-status status-ready';
+                    break;
+                case 'Waiting for scan':
+                    icon = '<i class="fas fa-qrcode"></i>';
+                    text = 'Waiting for QR code scan';
+                    sessionStatus.className = 'session-status status-waiting';
+                    break;
+                case 'Reconnecting':
+                    icon = '<i class="fas fa-sync-alt fa-spin"></i>';
+                    text = 'Reconnecting...';
+                    sessionStatus.className = 'session-status status-waiting';
+                    break;
+                default:
+                    icon = '<i class="fas fa-times-circle"></i>';
+                    text = 'Not connected';
+                    sessionStatus.className = 'session-status status-disconnected';
+            }
+            
+            sessionStatus.innerHTML = `${icon} ${text}`;
+        }
+        
+        // Send test message
+        async function sendTestMessage() {
+            const apiBaseUrl = apiBaseUrlInput.value.trim();
+            const number = phoneNumberInput.value.trim();
+            const message = messageInput.value.trim();
+            
+            if (!apiBaseUrl) {
+                showToast('Please enter API Base URL', 'error');
+                return;
+            }
+            
+            if (!number || !message) {
+                showToast('Please fill all fields to send a message', 'error');
+                return;
+            }
+            
+            addLog(`Sending message to ${number}`);
+            
+            try {
+                const response = await fetch(`${apiBaseUrl}/api/WhatsApp/send`, {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify({ number, message })
+                });
+                
+                if (response.status === 401) {
+                    showToast('Authentication required. Please provide a valid token.', 'error');
+                    addLog('Authentication failed. Please check your token.', 'error');
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('Message sent successfully', 'success');
+                    addLog(`Message sent to ${number}: ${message}`);
+                    messageInput.value = '';
+                } else {
+                    showToast(`Failed to send message: ${data.message}`, 'error');
+                    addLog(`Failed to send message: ${data.message}`, 'error');
+                }
+            } catch (error) {
+                showToast('Error sending message', 'error');
+                addLog(`Error sending message: ${error.message}`, 'error');
+            }
+        }
+        
+        // Logout session
+        async function logoutSession() {
+            const apiBaseUrl = apiBaseUrlInput.value.trim();
+            if (!apiBaseUrl) {
+                showToast('Please enter API Base URL', 'error');
+                return;
+            }
+            
+            addLog('Logging out WhatsApp session...');
+            
+            try {
+                const response = await fetch(`${apiBaseUrl}/api/WhatsApp/logout`, {
+                    method: 'POST',
+                    headers: getHeaders()
+                });
+                
+                if (response.status === 401) {
+                    showToast('Authentication required. Please provide a valid token.', 'error');
+                    addLog('Authentication failed. Please check your token.', 'error');
+                    return;
+                }
+                
+                if (response.status === 403) {
+                    showToast('Access forbidden. You need admin or employee role.', 'error');
+                    addLog('Access forbidden. Insufficient permissions.', 'error');
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('Session logged out successfully', 'success');
+                    addLog(`Session logged out. QR code will need to be scanned again.`);
+                    
+                    updateSessionStatus('Disconnected');
+                    qrContainer.innerHTML = '<p>Session disconnected. Initialize a new session to generate QR code.</p>';
+                    if (qrCodeInterval) {
+                        clearInterval(qrCodeInterval);
+                        qrCodeInterval = null;
+                    }
+                } else {
+                    showToast(`Failed to logout session: ${data.message}`, 'error');
+                    addLog(`Failed to logout session: ${data.message}`, 'error');
+                }
+            } catch (error) {
+                showToast('Error logging out session', 'error');
+                addLog(`Error logging out session: ${error.message}`, 'error');
+            }
+        }
+        
+        // Clear logs
+        function clearLogs() {
+            logsContainer.innerHTML = '';
+            addLog('Logs cleared');
+        }
+        
+        // Initialize the UI
+        function init() {
+            addLog('WhatsApp Session Manager UI loaded');
+            updateSessionStatus('Disconnected');
+            
+            // Simulate server connection status
+            setTimeout(() => {
+                serverStatus.className = 'status-indicator status-connected';
+                addLog('Connected to server');
+            }, 1000);
+        }
+        
+        // Initialize when page loads
+        window.onload = init;
+    </script>
+</body>
+</html>
